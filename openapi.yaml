@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: API Pix
-  version: "2.11.0-rc1"
+  version: "2.11.0"
   license:
     name: Apache 2.0
     url: http://www.apache.org/licenses/LICENSE-2.0
@@ -301,7 +301,7 @@ info:
       - Existe uma CobR com status diferente de REJEITADA e CANCELADA referente ao mesmo `cobr.idRec` com `calendario.dataDeVencimento` no mesmo ciclo.
       - O objeto `cobr.tributo` não respeita o _schema_.
       - O objeto `cobr.tributo` não pode ser preenchido quando o `rec.vinculo.devedor` representar pessoa física.
-      - O somatório dos valores dos tributos é maior que o valor da cobrança, considerando, para cada tributo, o valor da categoria `informado`.
+      - O somatório dos campos `cobr.tributo.cbs.informado.valor` e `cobr.tributo.ibs.informado.valor` não pode ser maior ou igual ao `cobr.valor.original` da cobrança.
 
     __Violações__ para o endpoint `PATCH /cobr/{txid}`:
 
@@ -362,9 +362,10 @@ info:
       - O `location` referenciado por `loc.id` inexiste.
       - O `location` referenciado por `loc.id` já está sendo utilizado por outra cobrança.
       - O `location` referenciado por `cob.loc.id` apresenta tipo "cobv" (deveria ser "cob").
+      - O objeto `cob.tributo.documentoFiscal` não respeita o _schema_.
       - O objeto `cob.tributo` não respeita o _schema_.
       - O objeto `cob.tributo` não pode ser preenchido quando `cob.devedor` estiver ausente ou representar pessoa física.
-      - O somatório dos valores dos tributos é maior que o valor da cobrança, considerando, para cada tributo, o valor de `corrigido` quando preenchido e, na sua ausência, o valor de `informado`.
+      - O somatório dos campos `cob.tributo.cbs.informado.valor` e `cob.tributo.ibs.informado.valor` não pode ser maior ou igual ao `cob.valor.original` da cobrança.
 
     __Violações__ específicas para o endpoint `PUT /cob/{txid}`:
       - A cobrança já existe, não está no status ATIVA, e a presente requisição busca alterá-la.
@@ -376,9 +377,10 @@ info:
       (não faz sentido remover uma cobrança ao mesmo tempo em que se realizam
       alterações que não serão aproveitadas).
       - O campo `cob.status` não respeita o _schema_.
-      - O campo `cob.tributo.cbs.informado` somente pode ser alterado enquanto o campo `cob.tributo.cbs.corrigido` não estiver preenchido.
-      - O campo `cob.tributo.ibs.informado` somente pode ser alterado enquanto o campo `cob.tributo.ibs.corrigido` não estiver preenchido.
-
+      - O campo `cob.tributo.cbs.informado` não pode ser alterado se o campo `cob.tributo.cbs.corrigido` estiver preenchido e não houver modificação dos campos `cob.valor.original` ou `cob.tributo.documentoFiscal`.
+      - O campo `cob.tributo.ibs.informado` não pode ser alterado se o campo `cob.tributo.ibs.corrigido` estiver preenchido e não houver modificação dos campos `cob.valor.original` ou `cob.tributo.documentoFiscal`.
+      - O objeto `cob.tributo.documentoFiscal` não pode ser alterado via API Pix quando o `cob.tributo.documentoFiscal.origem` for `PLATAFORMA_PUBLICA`.
+      
     ### `CobConsultaInvalida`
 
     * __Significado__: os parâmetros de consulta à lista de cobranças para pagamento imediato
@@ -449,9 +451,10 @@ info:
       o elemento `cobv.valor.desconto.valorPerc` não está preenchido.
       - O objeto `cobv.valor.desconto` apresenta modalidade nos valores de `3` a `6`, porém
       o elemento `cobv.valor.desconto.descontoDataFixa` está preenchido ou não nulo.
+      - O objeto `cobv.tributo.documentoFiscal` não respeita o _schema_.
       - O objeto `cobv.tributo` não respeita o _schema_.
       - O objeto `cobv.tributo` não pode ser preenchido quando `cobv.devedor` representar pessoa física.
-      - O somatório dos valores dos tributos é maior que o valor da cobrança, considerando, para cada tributo, o valor de `corrigido` quando preenchido e, na sua ausência, o valor de `informado`.
+      - O somatório dos campos `cobv.tributo.cbs.informado.valor` e `cobv.tributo.ibs.informado.valor` não pode ser maior ou igual ao `cobv.valor.original` da cobrança.
 
     __Violações__ específicas para o endpoint `PUT /cobv/{txid}`:
       - A cobrança já existe, não está ATIVA, e a presente requisição busca alterá-la
@@ -463,8 +466,9 @@ info:
       (não faz sentido remover uma cobrança ao mesmo tempo em que se realizam
       alterações que não serão aproveitadas).
       - o campo `cobv.status` não respeita o _schema_.
-      - O campo `cobv.tributo.cbs.informado` somente pode ser alterado enquanto o campo `cobv.tributo.cbs.corrigido` não estiver preenchido.
-      - O campo `cobv.tributo.ibs.informado` somente pode ser alterado enquanto o campo `cobv.tributo.ibs.corrigido` não estiver preenchido.
+      - O campo `cobv.tributo.cbs.informado` não pode ser alterado se o campo `cobv.tributo.cbs.corrigido` estiver preenchido e não houver modificação dos campos `cobv.valor.original` ou `cobv.tributo.documentoFiscal`.
+      - O campo `cobv.tributo.ibs.informado` não pode ser alterado se o campo `cobv.tributo.ibs.corrigido` estiver preenchido e não houver modificação dos campos `cobv.valor.original` ou `cobv.tributo.documentoFiscal`.
+      - O objeto `cobv.tributo.documentoFiscal` não pode ser alterado via API Pix quando o `cobv.tributo.documentoFiscal.origem` for `PLATAFORMA_PUBLICA`.
 
     ### `CobVConsultaInvalida`
 
@@ -717,9 +721,9 @@ info:
     * __Significado__: os parâmetros de consulta à lista de webhooks ativados não respeitam o schema
     ou não fazem sentido semanticamente.
     * __HTTP Status Code__: [400](https://tools.ietf.org/html/rfc7231#section-6.5.1).
-    * __endpoints__: `GET /webhookcob`.
+    * __endpoints__: `GET /webhookcobr`.
 
-    __Violações__ específicas para o endpoint `GET /webhookcob`:
+    __Violações__ específicas para o endpoint `GET /webhookcobr`:
       - algum dos parâmetros informados para a consulta não respeita o _schema_.
       - o _timestamp_ representado pelo parâmetro `fim` é anterior ao timestamp
       representado pelo parâmetro `inicio`.
@@ -2481,9 +2485,9 @@ paths:
         - WebhookCobV
       summary: Configurar Webhook.
       description: |
-        Endpoint para configuração do serviço de notificações acerca de cobranças recorrentes. Somente cobranças recorrentes associadas ao usuário recebedor serão notificadas.
+        Endpoint para configuração do serviço de notificações acerca de cobranças com vencimento. Somente cobranças com vencimento associadas ao usuário recebedor serão notificadas.
       security:
-        - OAuth2: [webhookcobV.write]
+        - OAuth2: [webhookcobv.write]
       requestBody:
         $ref: "#/components/requestBodies/WebhookCobVConfigBody"
       responses:
@@ -2502,7 +2506,7 @@ paths:
         "503":
           $ref: "#/components/responses/ServicoIndisponivel"
       callbacks:
-        cobr:
+        cobv:
           "{$request.body#/webhookUrl}/cobv":
             post:
               description: ""
@@ -3141,12 +3145,8 @@ components:
         loc:
           id: 789
         devedor:
-          logradouro: "Alameda Souza, Numero 80, Bairro Braz"
-          cidade: "Recife"
-          uf: "PE"
-          cep: "70011750"
-          cpf: "12345678909"
-          nome: "Francisco da Silva"
+          cnpj: "56989000019533"
+          nome: "Empresa de Alimentos SA"
         valor:
           original: "123.45"
           multa:
@@ -3162,7 +3162,7 @@ components:
                 valorPerc: "30.00"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "sghhqerhrqew346346erg3346"
+            chaveDeAcesso: "sghhqerhrqew346346erg3346sdgsdgsdgsgertjfhdffdh"
           cbs:
             informado:
               valor: "4.32"
@@ -3204,13 +3204,13 @@ components:
         loc:
           id: 7768
         devedor:
-          cpf: "12345678909"
-          nome: "Francisco da Silva"
+          cnpj: "56989000019533"
+          nome: "Empresa de Alimentos SA"
         valor:
           original: "123.45"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "lkjalkjfspjroij2poij523lk2nflqkef"
+            chaveDeAcesso: "lkjalkjfspjroij2poij523lk2nflqkefsgsgsdww4346f"
           cbs:
             informado:
               valor: "4.50"
@@ -3250,17 +3250,13 @@ components:
         loc:
           id: 789
         devedor:
-          logradouro: "Alameda Souza, Numero 80, Bairro Braz"
-          cidade: "Recife"
-          uf: "PE"
-          cep: "70011750"
-          cpf: "12345678909"
-          nome: "Francisco da Silva"
+          cnpj: "56989000019533"
+          nome: "Empresa de Alimentos SA"
         valor:
           original: "123.45"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "lddlg2glkkl620fs9908093235"
+            chaveDeAcesso: "lddlg2glkkl620fs9908093235kasjfh123981298djhj"
           cbs:
             informado:
               valor: "4.32"
@@ -3311,7 +3307,7 @@ components:
           original: "106.07"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "gsgsglllwkfwfubrsjfd7373dfd235"
+            chaveDeAcesso: "gsgsglllwkfwfubrsjfd7373dfd235gwewyrwee4y34yheer"
           cbs:
             informado:
               valor: "3.71"
@@ -3347,7 +3343,8 @@ components:
           original: "106.07"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "wwkfkjkjknccxbvzfafaf727652jdjdjss"
+            chaveDeAcesso: "wwkfkjkjknccxbvzfafaf727652jdjdjsssfdhsfghfgjdf"
+            origem: "API_PIX"
           cbs:
             informado:
               valor: "3.71"
@@ -3385,7 +3382,8 @@ components:
           original: "106.07"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "asmfaskfajkfaskfjaskfjk2124124124dwwg8"
+            chaveDeAcesso: "asmfaskfajkfaskfjaskfjk2124124124dwwg8sgsdgsdg"
+            origem: "API_PIX"
           cbs:
             informado:
               valor: "3.71"
@@ -3423,21 +3421,22 @@ components:
           original: "50.33"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "kjsyriedcncfgfkdks7shs62j39sd83"
+            chaveDeAcesso: "hdfhkjsyriedcncfgfkdks7shs62j39sd832523523523"
+            origem: "API_PIX"
           cbs:
             informado:
               valor: "1.76"
               data: "2024-05-20T14:47:29.470Z"
             corrigido:
               valor: "1.80"
-              data: "2024-06-20T09:00:00.000Z"
+              data: "2024-05-20T14:50:00.000Z"
           ibs:
             informado:
               valor: "3.52"
               data: "2024-05-20T14:47:29.470Z"
             corrigido:
               valor: "3.60"
-              data: "2024-06-20T09:00:00.000Z"
+              data: "2024-05-20T14:50:00.000Z"
         valorLiquidoEstimado: "44.93"
         status: ATIVA
         politicaRetentativa: PERMITE_3R_7D
@@ -3478,7 +3477,8 @@ components:
           original: "210.00"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "xjsjjfhasjhu821412ad7dajjqwfjjjvvjj"
+            chaveDeAcesso: "xjsjjfhasjhu821412ad7dajjqwfjjjvvjjdfhdfhdsdg"
+            origem: "API_PIX"
           cbs:
             informado:
               valor: "7.35"
@@ -3594,7 +3594,8 @@ components:
           modalidadeAlteracao: 1
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "mxncvbagudt38bw33b4ssdd"
+            chaveDeAcesso: "mxncvbagudt38bw33b4ssddsgsdgsdgsgsdgsdgsgsdkhk"
+            origem: "API_PIX"
           cbs:
             informado:
               valor: "1.20"
@@ -3686,8 +3687,8 @@ components:
           cidade: "Recife"
           uf: "PE"
           cep: "70011750"
-          cpf: "12345678909"
-          nome: "Francisco da Silva"
+          cnpj: "12345678000195"
+          nome: "Empresa de Serviços SA"
         recebedor:
           logradouro: "Rua 15 Numero 1200, Bairro São Luiz"
           cidade: "São Paulo"
@@ -3699,15 +3700,16 @@ components:
           original: "123.45"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "kkjkasjfkafjkjjjuuuuyyyyee345fsfg"
+            chaveDeAcesso: "kkjkasjfkafjkjjjuuuuyyyyee345fsfglkaslkjalkfjalk"
+            origem: "API_PIX"
           cbs:
             informado:
               valor: "4.32"
-              data: "2020-12-31T09:15:00.000Z"
+              data: "2020-09-09T20:15:00.358Z"
           ibs:
             informado:
               valor: "8.13"
-              data: "2020-12-31T09:15:00.000Z"
+              data: "2020-09-09T20:15:00.358Z"
         valorLiquidoEstimado: "111.00"
         chave: "5f84a4c5-c5cb-4599-9f13-7eb4d419dacc"
         solicitacaoPagador: "Cobrança dos serviços prestados."
@@ -4372,7 +4374,8 @@ components:
         infoPagador: "Reforma da casa"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "laos93846878sdjadhjda6768adkj14814"
+            chaveDeAcesso: "laos93846878sdjadhjda6768adkj14814ksdjgksldjg"
+            origem: "API_PIX"
           cbs:
             segregado:
               valor: "3.50"
@@ -4480,7 +4483,7 @@ components:
             - status: ATIVA
               data: '2024-08-20T12:34:21.300Z'
             tentativas:
-            - dataLiquidacao: '2024-20-08'
+            - dataLiquidacao: '2024-08-20'
               tipo: AGND
               status: SOLICITADA
               endToEndId: E12345678202406201221abcdef12345
@@ -4488,7 +4491,8 @@ components:
                original: "100.00"
             tributo:
               documentoFiscal:
-                chaveDeAcesso: "lkkajfakfjkasjfaks8678126487126878"
+                chaveDeAcesso: "lkkajfakfjkasjfaks8678126487126878kjsldkjskldgj"
+                origem: "API_PIX"
               cbs:
                 informado:
                   valor: "2.94"
@@ -4595,6 +4599,9 @@ components:
           criacao: "2025-11-20T14:22:10.000Z"
           apresentacao: "2025-12-01T09:30:00Z"
           expiracao: 3600
+        devedor:
+          cnpj: "12345678000195"
+          nome: "Empresa de Serviços SA"
         txid: "a1b2c3d4e5f6478890abcdef12345678"
         revisao: 3
         status: "ATIVA"
@@ -4610,7 +4617,7 @@ components:
             valor: "Assinatura Mensal"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "nchsgsgddkgjdhsueyrgkasjdh"
+            chaveDeAcesso: "nchsgsgddkgjdhsueyrgkasjdhaksjkfsjklfssdgsdghd"
           cbs:
             informado:
               valor: "20.00"
@@ -4653,7 +4660,7 @@ components:
             valor: "2"
         tributo:
           documentoFiscal:
-            chaveDeAcesso: "oakeir7361u4n538d87ad8aj42jk"
+            chaveDeAcesso: "oakeir7361u4n538d87ad8aj42jkkjslkdgjslkdg984j"
           cbs:
             informado:
               valor: "12.00"
@@ -4662,7 +4669,7 @@ components:
             informado:
               valor: "8.50"
               data: "2026-06-09T10:00:00.000Z"
-        valorLiquidoEstimado: "179.50"
+        valorLiquidoEstimado: "191.00"
     getCobs1:
       summary: "Exemplo de retorno da consulta de cobranças 1"
       value:
@@ -5054,7 +5061,8 @@ components:
         detail: "Serviço não está disponível no momento. Serviço solicitado pode estar em manutenção ou fora da janela de funcionamento."
   requestBodies:
     CobBody:
-      description: "Dados para geração da cobrança imediata."
+      description: |
+        Dados para geração da cobrança imediata.
       required: true
       content:
         "application/json":
@@ -5137,7 +5145,13 @@ components:
             exemplo1:
               $ref: "#/components/examples/loteCobVBodyRevisado1"
     CobBodyRevisada:
-      description: "Dados para geração da cobrança."
+      description: |
+        Dados para geração da cobrança.
+        
+        Ações complementares para o `PATCH`:
+        - os campos `tributo.cbs.corrigido` e `tributo.ibs.corrigido` devem ser removidos ao se modificar o campo `valor.original` ou `tributo.documentoFiscal`;
+        - os campos `tributo.cbs.emAberto` e `tributo.ibs.emAberto` devem ser removidos ao se modificar o campo `tributo.documentoFiscal`;
+        - o campo `tributo.documentoFiscal.origem` deverá ser preenchido com o valor `API_PIX` ao se modificar o campo `tributo.documentoFiscal`.
       required: true
       content:
         "application/json":
@@ -5161,7 +5175,13 @@ components:
             exemplo1:
               $ref: "#/components/examples/cobRBody2"
     CobVBodyRevisada:
-      description: "Dados para geração da cobrança."
+      description: |
+        Dados para geração da cobrança.
+        
+        Ações complementares para o `PATCH`:
+        - os campos `tributo.cbs.corrigido` e `tributo.ibs.corrigido` devem ser removidos ao se modificar o campo `valor.original` ou `tributo.documentoFiscal`;
+        - os campos `tributo.cbs.emAberto` e `tributo.ibs.emAberto` devem ser removidos ao se modificar o campo `tributo.documentoFiscal`;
+        - o campo `tributo.documentoFiscal.origem` deverá ser preenchido com o valor `API_PIX` ao se modificar o campo `tributo.documentoFiscal`.
       required: true
       content:
         "application/json":
@@ -7486,12 +7506,19 @@ components:
           type: "object"
           title: "Documento Fiscal"
           description: "Informações detalhadas acerca da documentação fiscal."
-          required: ["chaveDeAcesso"]
+          required: ["chaveDeAcesso","origem"]
           properties:
             chaveDeAcesso:
               type: "string"
               title: "Chave de Acesso para o Documento Fiscal"
-              pattern: "^[a-zA-Z0-9]{1,50}$"
+              pattern: "^[a-zA-Z0-9]{44,50}$"
+            origem:
+              type: "string"
+              title: "Origem da informação do Documento Fiscal"
+              description: "Indica a origem da informação do Documento Fiscal."
+              enum: 
+                - "API_PIX"
+                - "PLATAFORMA_PUBLICA"
         cbs:
           title: "CBS"
           description: "CBS (Contribuição sobre Bens e Serviços): Tributo federal incidente sobre operações de bens e serviços, cujo valor absoluto será informado para fins de split tributário."
@@ -7512,12 +7539,19 @@ components:
           type: "object"
           title: "Documento Fiscal"
           description: "Informações detalhadas acerca da documentação fiscal."
-          required: ["chaveDeAcesso"]
+          required: ["chaveDeAcesso","origem"]
           properties:
             chaveDeAcesso:
               type: "string"
               title: "Chave de Acesso para o Documento Fiscal"
-              pattern: "^[a-zA-Z0-9]{1,50}$"
+              pattern: "^[a-zA-Z0-9]{44,50}$"
+            origem:
+              type: "string"
+              title: "Origem da informação do Documento Fiscal"
+              description: "Indica a origem da informação do Documento Fiscal."
+              enum: 
+                - "API_PIX"
+                - "PLATAFORMA_PUBLICA"
         cbs:
           title: "CBS"
           description: "CBS (Contribuição sobre Bens e Serviços): Tributo federal incidente sobre operações de bens e serviços, cujo valor absoluto será informado para fins de split tributário."
@@ -7543,7 +7577,7 @@ components:
             chaveDeAcesso:
               type: "string"
               title: "Chave de Acesso para o Documento Fiscal"
-              pattern: "^[a-zA-Z0-9]{1,50}$"
+              pattern: "^[a-zA-Z0-9]{44,50}$"
         cbs:
           title: "CBS"
           description: "CBS (Contribuição sobre Bens e Serviços): Tributo federal incidente sobre operações de bens e serviços, cujo valor absoluto será informado para fins de split tributário."
@@ -7557,19 +7591,26 @@ components:
     TributoInformadoCompleto:
       type: "object"
       title: "Tributos Informados completos"
-      description: "Informações tributárias detalhadas de todas as categorias de tributos disponíveis."
+      description: "Informações tributárias detalhadas da categoria de tributos informados."
       required: ["cbs", "ibs"]
       properties:
         documentoFiscal:
           type: "object"
           title: "Documento Fiscal"
           description: "Informações detalhadas acerca da documentação fiscal."
-          required: ["chaveDeAcesso"]
+          required: ["chaveDeAcesso","origem"]
           properties:
             chaveDeAcesso:
               type: "string"
               title: "Chave de Acesso para o Documento Fiscal"
-              pattern: "^[a-zA-Z0-9]{1,50}$"
+              pattern: "^[a-zA-Z0-9]{44,50}$"
+            origem:
+              type: "string"
+              title: "Origem da informação do Documento Fiscal"
+              description: "Indica a origem da informação do Documento Fiscal."
+              enum: 
+                - "API_PIX"
+                - "PLATAFORMA_PUBLICA"
         cbs:
           title: "CBS"
           description: "CBS (Contribuição sobre Bens e Serviços): Tributo federal incidente sobre operações de bens e serviços, cujo valor absoluto será informado para fins de split tributário."
@@ -7583,19 +7624,21 @@ components:
     TributoInformadoSolicitado:
       type: "object"
       title: "Tributos Informados solicitados"
-      description: "Informações tributárias informadas pelo usuário recebedor no momento da criação ou revisão da cobrança, quando aplicável."
+      description: |
+        Informações tributárias informadas pelo usuário recebedor no momento da criação ou revisão da cobrança, quando aplicável.
       required: ["cbs", "ibs"]
       properties:
         documentoFiscal:
           type: "object"
           title: "Documento Fiscal"
-          description: "Informações detalhadas acerca da documentação fiscal."
+          description: |
+            Informações detalhadas acerca da documentação fiscal.
           required: ["chaveDeAcesso"]
           properties:
             chaveDeAcesso:
               type: "string"
               title: "Chave de Acesso para o Documento Fiscal"
-              pattern: "^[a-zA-Z0-9]{1,50}$"
+              pattern: "^[a-zA-Z0-9]{44,50}$"
         cbs:
           title: "CBS"
           description: "CBS (Contribuição sobre Bens e Serviços): Tributo federal incidente sobre operações de bens e serviços, cujo valor absoluto será informado para fins de split tributário."
@@ -7701,22 +7744,148 @@ components:
           pattern: "\\d{1,10}\\.\\d{2}"
           title: "Valor do tributo"
           #description: "Valor do tributo relacionado ao pagamento."
-    ValorLiquidoEstimado:
+    ValorLiquidoEstimadoCob:
       type: "object"
-      title: "Valor estimado da cobrança após recolhimento de CBS e IBS."
+      title: "Valor estimado da cobrança, deduzidos os valores de CBS e IBS, para cobranças imediatas."
       properties:
         valorLiquidoEstimado:
           type: "string"
           title: "Valor Líquido Estimado."
           pattern: "\\d{1,10}\\.\\d{2}"
           description: |-
-            Valor estimado da cobrança após recolhimento de CBS e IBS.
+            Valor estimado da cobrança, deduzidos os valores de CBS e IBS.
 
-            -	Se houver tributo segregado é dado pela fórmula: `valorLiquido = valor - (tributo.cbs.segregado.valor + tributo.ibs.segregado.valor)`; senão
-            -	Se houver tributo em aberto é dado pela fórmula: `valorLiquido = valor.original - (tributo.cbs.emAberto.valor + tributo.ibs. emAberto.valor)`; senão
-            -	Se houver tributo corrigido é dado pela fórmula: `valorLiquido = valor.original - (tributo.cbs.corrigido.valor + tributo.ibs.corrigido.valor)`; senão
-            -	Se houver tributo informado é dado pela fórmula: `valorLiquido = valor.original - (tributo.cbs.informado.valor + tributo.ibs.informado.valor)`; senão
-            -	Se não houver tributo informado: `valorLiquido = valor.original`.
+            O `valorLiquidoEstimado` será calculado:
+            - se houver `tributo` pela fórmula:
+              - `valorLiquidoEstimado = valor.original - (CBS + IBS)`
+            - senão: 
+              - `valorLiquidoEstimado = valor.original`
+
+            Os valores `CBS` e `IBS` acima referenciados são calculados conforme:
+            - `CBS`: 
+              - Se houver o campo `tributo.cbs.emAberto.valor` será dado pela fórmula:
+                - `CBS = mínimo(referenciaCBS, tributo.cbs.emAberto.valor)`
+              - senão: 
+                - `CBS = referenciaCBS`
+              - onde:
+                - `referenciaCBS` será o valor do campo `tributo.cbs.corrigido.valor`, se este existir; senão, `tributo.cbs.informado.valor`.
+            - `IBS`: 
+              - Se houver o campo `tributo.ibs.emAberto.valor` será dado pela fórmula:
+                - `IBS = mínimo(referenciaIBS, tributo.ibs.emAberto.valor)`
+              - senão:
+                - `IBS = referenciaIBS`
+              - onde:
+                - `referenciaIBS` será o valor do campo `tributo.ibs.corrigido.valor`, se este existir; senão, `tributo.ibs.informado.valor`.
+    ValorLiquidoEstimadoCobV:
+      type: "object"
+      title: "Valor estimado da cobrança, deduzidos os valores de CBS e IBS, para cobranças com vencimento."
+      properties:
+        valorLiquidoEstimado:
+          type: "string"
+          title: "Valor Líquido Estimado."
+          pattern: "\\d{1,10}\\.\\d{2}"
+          description: |-
+            Valor estimado da cobrança, deduzidos os valores de CBS e IBS.
+
+            Sendo `valorDaCobranca` o valor final da cobrança na data em que ela é retornada, considerados os acréscimos e deduções aplicáveis:
+
+            O `valorLiquidoEstimado` será calculado:
+            - se houver `tributo` pela fórmula:
+              - `valorLiquidoEstimado = valorDaCobranca - (CBS + IBS)`
+            - senão: 
+              - `valorLiquidoEstimado = valorDaCobranca`
+
+            Os valores `CBS` e `IBS` acima referenciados são calculados conforme:
+            - `CBS`: 
+              - Se houver o campo `tributo.cbs.emAberto.valor` será dado pela fórmula:
+                - `CBS = mínimo(referenciaCBS, tributo.cbs.emAberto.valor)`
+              - senão: 
+                - `CBS = referenciaCBS`
+              - onde:
+                - `referenciaCBS` será o valor do campo `tributo.cbs.corrigido.valor`, se este existir; senão, `tributo.cbs.informado.valor`.
+            - `IBS`: 
+              - Se houver o campo `tributo.ibs.emAberto.valor` será dado pela fórmula:
+                - `IBS = mínimo(referenciaIBS, tributo.ibs.emAberto.valor)`
+              - senão:
+                - `IBS = referenciaIBS`
+              - onde:
+                - `referenciaIBS` será o valor do campo `tributo.ibs.corrigido.valor`, se este existir; senão, `tributo.ibs.informado.valor`.
+    ValorLiquidoEstimadoPayloadCob:
+      type: "object"
+      title: "Valor estimado da cobrança, deduzidos os valores de CBS e IBS, para payloads de cobranças imediatas."
+      properties:
+        valorLiquidoEstimado:
+          type: "string"
+          title: "Valor Líquido Estimado."
+          pattern: "\\d{1,10}\\.\\d{2}"
+          description: |-
+            Valor estimado da cobrança, deduzidos os valores de CBS e IBS.
+
+            O `valorLiquidoEstimado` será calculado:
+            - se houver `tributo` pela fórmula:
+              - `valorLiquidoEstimado = valor.original - (CBS + IBS)`
+            - senão: 
+              - `valorLiquidoEstimado = valor.original`
+
+            Os valores `CBS` e `IBS` acima referenciados são calculados conforme:
+            - `CBS`: 
+                - será o valor do campo `tributo.cbs.corrigido.valor`, se este existir; senão, `tributo.cbs.informado.valor`.
+            - `IBS`: 
+                - será o valor do campo `tributo.ibs.corrigido.valor`, se este existir; senão, `tributo.ibs.informado.valor`.
+    ValorLiquidoEstimadoPayloadCobV:
+      type: "object"
+      title: "Valor estimado da cobrança, deduzidos os valores de CBS e IBS, para payloads de cobranças com vencimento."
+      properties:
+        valorLiquidoEstimado:
+          type: "string"
+          title: "Valor Líquido Estimado."
+          pattern: "\\d{1,10}\\.\\d{2}"
+          description: |-
+            Valor estimado da cobrança, deduzidos os valores de CBS e IBS.
+
+            O `valorLiquidoEstimado` será calculado:
+            - se houver `tributo` pela fórmula:
+              - `valorLiquidoEstimado = valor.final - (CBS + IBS)`
+            - senão: 
+              - `valorLiquidoEstimado = valor.final`
+
+            Os valores `CBS` e `IBS` acima referenciados são calculados conforme:
+            - `CBS`: 
+                - será o valor do campo `tributo.cbs.corrigido.valor`, se este existir; senão, `tributo.cbs.informado.valor`.
+            - `IBS`: 
+                - será o valor do campo `tributo.ibs.corrigido.valor`, se este existir; senão, `tributo.ibs.informado.valor`.
+    ValorLiquidoEstimadoCobR:
+      type: "object"
+      title: "Valor estimado da cobrança, deduzidos os valores de CBS e IBS, para cobranças recorrentes."
+      properties:
+        valorLiquidoEstimado:
+          type: "string"
+          title: "Valor Líquido Estimado."
+          pattern: "\\d{1,10}\\.\\d{2}"
+          description: |-
+            Valor estimado da cobrança, deduzidos os valores de CBS e IBS.
+
+            O `valorLiquidoEstimado` será calculado:
+            - se houver `tributo` pela fórmula:
+              - `valorLiquidoEstimado = valor.original - (CBS + IBS)`
+            - senão: 
+              - `valorLiquidoEstimado = valor.original`
+
+            Os valores `CBS` e `IBS` acima referenciados são calculados conforme:
+            - `CBS`: 
+              - Se houver o campo `tributo.cbs.emAberto.valor` será dado pela fórmula:
+                - `CBS = mínimo(referenciaCBS, tributo.cbs.emAberto.valor)`
+              - senão: 
+                - `CBS = referenciaCBS`
+              - onde:
+                - `referenciaCBS` será o valor do campo `tributo.cbs.corrigido.valor`, se este existir; senão, `tributo.cbs.informado.valor`.
+            - `IBS`: 
+              - Se houver o campo `tributo.ibs.emAberto.valor` será dado pela fórmula:
+                - `IBS = mínimo(referenciaIBS, tributo.ibs.emAberto.valor)`
+              - senão:
+                - `IBS = referenciaIBS`
+              - onde:
+                - `referenciaIBS` será o valor do campo `tributo.ibs.corrigido.valor`, se este existir; senão, `tributo.ibs.informado.valor`.
     CobRGerada:
       type: "object"
       title: "Cobrança Recorrente Gerada"
@@ -7756,7 +7925,7 @@ components:
           properties:
             tributo:
               $ref: "#/components/schemas/TributoInformadoCompleto"
-        - $ref: "#/components/schemas/ValorLiquidoEstimado"
+        - $ref: "#/components/schemas/ValorLiquidoEstimadoCobR"
     CobRCompleta:
       type: "object"
       title: "Cobrança Recorrente Completa"
@@ -7802,7 +7971,7 @@ components:
           properties:
             tributo:
               $ref: "#/components/schemas/TributoCompleto"
-        - $ref: "#/components/schemas/ValorLiquidoEstimado"
+        - $ref: "#/components/schemas/ValorLiquidoEstimadoCobR"
     CobRAtualizacao:
       type: "object"
       title: "Histórico de Atualização da Cobrança Recorrente"
@@ -8075,7 +8244,7 @@ components:
           properties:
             tributo:
               $ref: "#/components/schemas/TributoCompleto"
-        - $ref: "#/components/schemas/ValorLiquidoEstimado"
+        - $ref: "#/components/schemas/ValorLiquidoEstimadoCobR"
         - type: "object"
           properties:
             pix:
@@ -8298,7 +8467,8 @@ components:
     CobRevisada:
       type: "object"
       title: "Cobrança imediata revisada"
-      description: "Dados enviados para revisão da cobrança imediata via API Pix"
+      description: |
+        Dados enviados para revisão da cobrança imediata via API Pix
       allOf:
         - type: "object"
           properties:
@@ -8429,7 +8599,7 @@ components:
             tributo:
               allOf:
                 - $ref: "#/components/schemas/TributoInformadoCompleto"
-        - $ref: "#/components/schemas/ValorLiquidoEstimado"
+        - $ref: "#/components/schemas/ValorLiquidoEstimadoCob"
     CobVGerada:
       type: "object"
       title: "Cobrança com Vencimento Gerada"
@@ -8484,7 +8654,7 @@ components:
             tributo:
               allOf:
                 - $ref: "#/components/schemas/TributoInformadoCompleto"
-        - $ref: "#/components/schemas/ValorLiquidoEstimado"
+        - $ref: "#/components/schemas/ValorLiquidoEstimadoCobV"
     CobStatus:
       type: "string"
       title: "Status do registro da cobrança."
@@ -8517,6 +8687,7 @@ components:
       enum:
         - "ATIVA"
         - "CONCLUIDA"
+        - "CONCLUIDA_POR_OUTRO_ARRANJO"
         - "REMOVIDA_PELO_USUARIO_RECEBEDOR"
         - "REMOVIDA_PELO_PSP"
         - "REMOVIDA_PELO_PSP_BOLETO"
@@ -8555,7 +8726,7 @@ components:
             tributo:
               allOf:
                 - $ref: "#/components/schemas/TributoCompleto"
-        - $ref: "#/components/schemas/ValorLiquidoEstimado"
+        - $ref: "#/components/schemas/ValorLiquidoEstimadoCobV"
         - type: "object"
           properties:
             pix:
@@ -8584,7 +8755,7 @@ components:
             tributo:
               allOf:
                 - $ref: "#/components/schemas/TributoCompleto"
-        - $ref: "#/components/schemas/ValorLiquidoEstimado"
+        - $ref: "#/components/schemas/ValorLiquidoEstimadoCob"
         - type: "object"
           properties:
             pix:
@@ -8706,6 +8877,7 @@ components:
             tributo:
               allOf:
                 - $ref: "#/components/schemas/TributoPayload"
+        - $ref: "#/components/schemas/ValorLiquidoEstimadoPayloadCobV"
     CobPayload:
       type: "object"
       title: "Payload JSON da cobrança imediata"
@@ -8747,6 +8919,7 @@ components:
             tributo:
               allOf:
                 - $ref: "#/components/schemas/TributoPayload"
+        - $ref: "#/components/schemas/ValorLiquidoEstimadoPayloadCob"
     PayloadLocation:
       type: "object"
       title: "Location do Payload"
@@ -9285,9 +9458,9 @@ components:
           title: "Valor Líquido do Pix."
           pattern: "\\d{1,10}\\.\\d{2}"
           description: |-
-            Valor líquido do Pix após recolhimento de CBS e IBS.
+            Valor do Pix, deduzidos os valores de CBS e IBS segregados.
 
-            - Quando houver tributo segregado é dado pela fórmula: `valorLiquido = valor – (tributo.cbs.segregado.valor + tributo.ibs.segregado.valor)`
+            - Quando houver tributo segregado é dado pela fórmula: `valorLiquido = valor - (tributo.cbs.segregado.valor + tributo.ibs.segregado.valor)`
             - Quando não houver tributo segregado: `valorLiquido = valor`
     PixAutomatico:
       type: "object"
@@ -9492,9 +9665,9 @@ components:
           title: "Valor Líquido do Pix."
           pattern: "\\d{1,10}\\.\\d{2}"
           description: |-
-            Valor líquido do Pix após recolhimento de CBS e IBS.
+            Valor do Pix, deduzidos os valores de CBS e IBS segregados.
 
-            - Quando houver tributo segregado é dado pela fórmula: `valorLiquido = valor – (tributo.cbs.segregado.valor + tributo.ibs.segregado.valor)`
+            - Quando houver tributo segregado é dado pela fórmula: `valorLiquido = valor - (tributo.cbs.segregado.valor + tributo.ibs.segregado.valor)`
             - Quando não houver tributo segregado: `valorLiquido = valor`
     PixValorOriginal:
       type: "object"
