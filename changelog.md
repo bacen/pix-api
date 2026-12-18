@@ -2,14 +2,16 @@
 
 Mudanças relevantes na API Pix serão documentadas aqui neste documento.
 
-## [2.11.0-rc1]
+## [2.11.0]
 
 - Inclusão de novos status para cobranças com vencimento: `CONCLUIDA_POR_OUTRO_ARRANJO` e `REMOVIDA_PELO_PSP_BOLETO`.
 - Inclusão dos campos `cob.tributo`, `cobv.tributo`, `cobr.tributo` e `pix.tributo` relacionados a Split Tributário.
-- Inclusão de violações específicas nos endpoints `POST /cob`, `PUT /cob`,  `PATCH /cob`,  `PUT /cobv`, `PATCH /cobv` e `PUT /cobr` relacionadas a Split Tributário.
-- Inclusão do campo `valorLiquido` na estruturas Pix e suas notificações.
-- Inclusão do campo `valorLiquidoEstimado` para cobrança imediata, cobrança com vencimento e cobrança recorrente.
-- Inclusão das Tags/Webhook: `WebhookCob` e `WebhookCobv` para notificações de mudanças, como por exemplo a atualização de dados tributários.
+- Inclusão do campo `tributo.documentoFiscal.origem`, que indica a origem da informação do documento fiscal (`API_PIX` ou `PLATAFORMA_PUBLICA`).
+- Inclusão de violações específicas nos endpoints `POST /cob`, `PUT /cob`, `PATCH /cob`, `PUT /cobv`, `PATCH /cobv`, `POST /cobr` e `PUT /cobr` relacionadas a Split Tributário.
+- Inclusão de regras de alteração do `tributo` no `PATCH /cob` e no `PATCH /cobv`: o `informado` só pode ser alterado, quando houver `corrigido`, se também houver modificação de `valor.original` ou de `documentoFiscal`; e o `documentoFiscal` não pode ser alterado via API Pix quando sua `origem` for `PLATAFORMA_PUBLICA`.
+- Inclusão do campo `valorLiquido` nas estruturas `Pix` e `PixAutomatico` e nas respectivas notificações.
+- Inclusão do campo `valorLiquidoEstimado` para cobrança imediata, cobrança com vencimento e cobrança recorrente, e nos payloads de cobrança imediata e de cobrança com vencimento.
+- Inclusão das Tags/Webhook: `WebhookCob` e `WebhookCobV` para notificações de mudanças, como por exemplo a atualização de dados tributários.
 - Inclusão do campo `valor` para a notificação de cobrança recorrente `CobRNotification` e ajuste do respectivo exemplo com a inclusão do campo `tributo` para refletir a estrutura correta do valor da cobrança.
 - Correção das descrições do `CobStatus` e `CobVStatus` (`REMOVIDA_PELO_USUARIO_RECEBEDOR`, `REMOVIDA_PELO_PSP` e `REMOVIDA_PELO_PSP_BOLETO`).
 - Informação de que o `MED_PIX_AUTOMATICO` nas devoluções está depreciado, obsoleto e será removido na próxima major release.
