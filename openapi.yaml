@@ -10083,7 +10083,7 @@ components:
     PixConsultados:
       type: "object"
       title: "Pix Consultados"
-      required: ["parametros", "cobs"]
+      required: ["parametros", "pix"]
       properties:
         parametros:
           $ref: "#/components/schemas/ParametrosConsultaPix"
